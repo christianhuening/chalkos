@@ -99,7 +99,8 @@ flowchart LR
 ```
 
 1. chalkos's node modules.
-2. chalkos's modules of the platform, for `metal` and `kvm`.
+2. chalkos's modules of the platform, for `metal`, `kvm`, `container`,
+   [`raspberry-pi-4` and `raspberry-pi-5`](../build/raspberry-pi.md).
 3. `modules`, which every image of the mkImages call carries.
 4. The image's own `modules`, with its flavor's module.
 
@@ -108,8 +109,8 @@ every module's entries, the image's own before those of `modules`. `lib.mkBefore
 first and `lib.mkAfter` puts one last.
 
 The installer is a system of its own, built from chalkos's node modules, its installer modules and
-`installer.modules`, without [`modules`](#modules). It belongs to no platform: one installer
-writes images of every platform.
+`installer.modules`, without [`modules`](#modules). It belongs to no platform. One installer
+writes images of its own architecture. The arm64 installer includes both Raspberry Pi driver sets.
 
 ## mkImage and mkInstaller { #mkimage }
 
@@ -280,7 +281,7 @@ The options within each, by their path below `images`:
 | --- | --- | --- | --- |
 | `*.modules`{ #imagesmodules } | list of module | `[ ]` | NixOS modules of the image, after chalkos's modules of its platform. A flavor's module, which sets `chalkos.flavor`, may be one of them; an image carries one flavor at most. Example: `[ ./flavor.nix ./site.nix ]` |
 | `*.name`{ #imagesname } | string | required | The image's name, matching `[a-z0-9][a-z0-9-]*`, which is its attribute in mkImages's result, `CHALKOS_IMAGE` in its os-release and `name` in its `metadata.json`. `chalkctl upgrade --image` without node names upgrades the nodes running an image of this name. |
-| `*.platform`{ #imagesplatform } | string | required | The platform the image is built for, matching `[a-z0-9][a-z0-9-]*`, which becomes `CHALKOS_PLATFORM` in its os-release. chalkos has modules of its own for `metal`, `kvm` and `container`, which the image carries before its `modules`; any other name is a platform of the image's modules alone. A `container` image runs as an OCI container for tests and labs: its output holds the image directory, `image`, and the runnable OCI image, `oci`. An image carries one platform's drivers, agents and console; a node refuses an image of another platform than its own. |
+| `*.platform`{ #imagesplatform } | string | required | The platform the image is built for, matching `[a-z0-9][a-z0-9-]*`, which becomes `CHALKOS_PLATFORM` in its os-release. chalkos has modules of its own for `metal`, `kvm`, `container`, `raspberry-pi-4` and `raspberry-pi-5`. The two Raspberry Pi platforms require `system = "aarch64-linux"`. The image carries its platform's modules before its `modules`. Any other name is a platform of the image's modules alone. A `container` image runs as an OCI container for tests and labs: its output holds the image directory, `image`, and the runnable OCI image, `oci`. An image carries one platform's drivers, agents and console; a node refuses an image of another platform than its own. |
 
 ### `installer.modules` { #installermodules }
 

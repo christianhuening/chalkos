@@ -99,7 +99,8 @@ flowchart LR
 ```
 
 1. chalkos's node modules.
-2. chalkos's modules of the platform, for `metal` and `kvm`.
+2. chalkos's modules of the platform, for `metal`, `kvm`, `container`,
+   [`raspberry-pi-4` and `raspberry-pi-5`](../build/raspberry-pi.md).
 3. `modules`, which every image of the mkImages call carries.
 4. The image's own `modules`, with its flavor's module.
 
@@ -108,8 +109,8 @@ every module's entries, the image's own before those of `modules`. `lib.mkBefore
 first and `lib.mkAfter` puts one last.
 
 The installer is a system of its own, built from chalkos's node modules, its installer modules and
-`installer.modules`, without [`modules`](#modules). It belongs to no platform: one installer
-writes images of every platform.
+`installer.modules`, without [`modules`](#modules). It belongs to no platform. One installer
+writes images of its own architecture. The arm64 installer includes both Raspberry Pi driver sets.
 
 ## mkImage and mkInstaller { #mkimage }
 
