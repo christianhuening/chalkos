@@ -30,7 +30,14 @@ jobs:
       - name: Build and verify the raw images
         run: |
           test "$(uname -m)" = aarch64
-          df -h /
+          # Like the x86-64 image builds, systemd-repart needs a user namespace.
+          # Restore Ubuntu's setting before packaging or uploading artifacts.
+          key=kernel.apparmor_restrict_unprivileged_userns
+          if [[ -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]]; then
+            previous=$(sysctl -n "$key")
+            trap 'sudo sysctl -w "$key=$previous"' EXIT
+            sudo sysctl -w "$key=0"
+          fi
           nix build --no-update-lock-file --no-link -L --max-jobs 2 --cores 2 .#checks.aarch64-linux.raspberry-pi
       - name: Pack the installer and complete image directories
         run: |
