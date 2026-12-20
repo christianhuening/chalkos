@@ -1,0 +1,50 @@
+name: Raspberry Pi boot media
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/raspberry-pi.yml
+      - flake.nix
+      - flake.lock
+      - lib/images.nix
+      - modules/platforms/raspberry-pi.nix
+      - modules/installer/**
+      - modules/node/kernel.nix
+      - nix/outputs/packages.nix
+      - nix/checks/raspberry-pi.nix
+      - test/bootmedia/**
+
+permissions:
+  contents: read
+
+jobs:
+  media:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+      - name: Build and verify the raw images
+        run: |
+          test "$(uname -m)" = aarch64
+          df -h /
+          nix build --no-update-lock-file --no-link -L --max-jobs 2 --cores 2 .#checks.aarch64-linux.raspberry-pi
+      - name: Pack the installer and complete image directories
+        run: |
+          for name in installer raspberry-pi-4 raspberry-pi-5; do
+            nix build --no-update-lock-file -o "$name" ".#packages.aarch64-linux.$name"
+            tar --dereference --sparse --zstd -cf "$name.tar.zst" "$name"
+          done
+          sha256sum ./*.tar.zst > SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: chalkos-raspberry-pi-${{ github.sha }}
+          path: |
+            *.tar.zst
+            SHA256SUMS
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error

@@ -59,6 +59,8 @@ let
   # chalkos's own platforms, whose modules every image of the platform carries first.
   builtinPlatforms = {
     metal = [ ../modules/platforms/metal.nix ];
+    raspberry-pi-4 = [ ../modules/platforms/raspberry-pi.nix ];
+    raspberry-pi-5 = [ ../modules/platforms/raspberry-pi.nix ];
     kvm = [ ../modules/platforms/kvm.nix ];
     container = [ ../modules/platforms/container.nix ];
   };
@@ -144,7 +146,11 @@ let
         arguments.shared
         arguments.installer
       ] given;
-      system = nixosSystem "mkInstaller" cfg ([ ../modules/installer ] ++ cfg.modules);
+      system = nixosSystem "mkInstaller" cfg (
+        [ ../modules/installer ]
+        ++ lib.optional (cfg.system == "aarch64-linux") ../modules/platforms/raspberry-pi.nix
+        ++ cfg.modules
+      );
     in
     system.config.system.build.chalkosInstaller // { nixos = system; };
 
