@@ -1913,6 +1913,80 @@ in
       };
     };
   };
+  # The installer needs the union of both boards' early drivers. It must leave its
+  # own medium alone even on a board without a TPM.
+  testRaspberryPi =
+    let
+      boards = [
+        "raspberry-pi-4"
+        "raspberry-pi-5"
+      ];
+      images = mkImages {
+        system = "aarch64-linux";
+        images = map (platform: {
+          name = platform;
+          inherit platform;
+        }) boards;
+      };
+      config = name: images.${name}.nixos.config;
+      hasDrivers =
+        c: names:
+        lib.all (
+          name:
+          lib.elem name c.boot.initrd.availableKernelModules
+          && lib.elem name c.system.build.chalkosKernelModules.names
+        ) names;
+      usb = [
+        "uas"
+        "usb_storage"
+        "xhci_plat_hcd"
+        "r8152"
+      ];
+      pi4 = [
+        "genet"
+        "broadcom"
+      ];
+      pi5 = [
+        "rp1_pci"
+        "irq_bcm2712_mip"
+      ];
+      install = config "installer";
+    in
+    {
+      expr = {
+        nodes = lib.all (
+          name:
+          let
+            c = config name;
+            parts = c.systemd.repart.partitions;
+          in
+          c.chalkos.platform.name == name
+          && !c.hardware.deviceTree.enable
+          && parts."20-store-a".Type == "usr-arm64"
+          && parts."30-store-verity-b".Type == "usr-arm64-verity"
+          && parts."50-state".Encrypt == "tpm2"
+          && hasDrivers c (usb ++ (if name == "raspberry-pi-4" then pi4 else pi5))
+        ) boards;
+        installer =
+          install.chalkos.platform.name == null
+          && !install.hardware.deviceTree.enable
+          && !install.boot.initrd.systemd.repart.enable
+          && hasDrivers install (usb ++ pi4 ++ pi5);
+        wrongSystem = lib.all (
+          platform:
+          refuses "Raspberry Pi images require"
+            (mkImage {
+              name = "wrong-system";
+              inherit platform;
+            }).nixos.config
+        ) boards;
+      };
+      expected = {
+        nodes = true;
+        installer = true;
+        wrongSystem = true;
+      };
+    };
   # The kernel's consoles: metal, a platform of the arguments' own and the installer put the
   # screen last, kvm has the first serial port alone, and an image or the installer may choose
   # another order. Two plain lists conflict, and lib.mkForce overrides one. A console= of

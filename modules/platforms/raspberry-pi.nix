@@ -53,6 +53,9 @@ in
       message = "Raspberry Pi images require system = \"aarch64-linux\"";
     }
   ];
+  # Firmware supplies the hardware description. NixOS's dtbs link would keep
+  # the full kernel in the system closure in addition to the UKI on the ESP.
+  hardware.deviceTree.enable = false;
   chalkos.consoles = lib.mkDefault [
     "ttyAMA0,115200"
     "tty0"
