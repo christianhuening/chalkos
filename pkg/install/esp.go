@@ -108,10 +108,13 @@ func (i *Installer) receiveBootLoader(h upgrade.Header, parts io.Reader) ([]byte
 	return loader, nil
 }
 
-// writeBootLoader writes the boot loader to the ESP's removable-media path, where firmware finds
-// it without a boot entry, under a temporary name first.
-func (i *Installer) writeBootLoader(ctx context.Context, espPart gpt.Partition, loader []byte) error {
+// writeBootLoader installs any board firmware before making the boot loader visible at the
+// ESP's removable-media path. An interrupted firmware copy leaves no loader to boot.
+func (i *Installer) writeBootLoader(ctx context.Context, espPart gpt.Partition, loader []byte, firmware []firmwareFile) error {
 	return i.withESP(ctx, espPart, func(dir string) error {
+		if err := i.writeFirmware(dir, firmware); err != nil {
+			return fmt.Errorf("install Raspberry Pi firmware on the ESP: %w", err)
+		}
 		path := i.loaderFile(dir)
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 			return err

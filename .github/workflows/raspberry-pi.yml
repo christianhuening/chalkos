@@ -13,6 +13,7 @@ on:
       - modules/node/kernel.nix
       - nix/outputs/packages.nix
       - nix/checks/raspberry-pi.nix
+      - pkg/install/**
       - test/bootmedia/**
 
 permissions:
